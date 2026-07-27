@@ -1,0 +1,91 @@
+// Generatore statico del Portale ITS. Zero dipendenze: solo Node.js.
+import { readFileSync, writeFileSync, mkdirSync, cpSync, existsSync } from "node:fs";
+
+const OUT = "dist";
+
+export function totaleOre(corsi) {
+  return corsi.reduce((acc, corso) => acc + corso.ore, 0);
+}
+
+export function render(dati, versione) {
+  const totale = totaleOre(dati.corsi);
+  const righe = dati.corsi
+    .map(
+      (corso) => `      <tr>
+        <td class="cod">${corso.codice}</td>
+        <td>${corso.titolo}</td>
+        <td class="ore">${corso.ore} h</td>
+      </tr>`
+    )
+    .join("\n");
+
+  return `<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Offerta formativa ${dati.istituto} - biennio ${dati.biennio}">
+  <title>Portale corsi - ${dati.istituto}</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <p class="eyebrow">OFFERTA FORMATIVA</p>
+    <h1>${dati.istituto}</h1>
+    <p class="sub">Biennio ${dati.biennio}</p>
+  </header>
+  <main>
+    <section class="riepilogo" aria-label="Riepilogo catalogo">
+      <div><strong>${dati.corsi.length}</strong><span>unità formative</span></div>
+      <div><strong>${totale}</strong><span>ore complessive</span></div>
+    </section>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Codice</th><th>Unità formativa</th><th>Ore</th></tr></thead>
+        <tbody>
+${righe}
+        </tbody>
+        <tfoot><tr><td colspan="2">Totale ore erogate</td><td class="ore">${totale} h</td></tr></tfoot>
+      </table>
+    </div>
+  </main>
+  <footer>
+    <p>Versione <code>${versione}</code></p>
+  </footer>
+</body>
+</html>
+`;
+}
+
+function main() {
+  const dati = JSON.parse(readFileSync("data/corsi.json", "utf8"));
+  const versione = process.env.GITHUB_SHA?.slice(0, 7) ?? "locale";
+
+  mkdirSync(OUT, { recursive: true });
+  writeFileSync(`${OUT}/index.html`, render(dati, versione));
+  writeFileSync(
+    `${OUT}/versione.json`,
+    JSON.stringify(
+      {
+        versione,
+        corsi: dati.corsi.length,
+        ore: totaleOre(dati.corsi),
+        generatoIl: new Date().toISOString()
+      },
+      null,
+      2
+    )
+  );
+
+  if (existsSync("site/style.css")) {
+    cpSync("site/style.css", `${OUT}/style.css`);
+  }
+
+  console.log(
+    `OK  ${OUT}/index.html  (${dati.corsi.length} corsi, ${totaleOre(dati.corsi)} ore, build ${versione})`
+  );
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  main();
+}

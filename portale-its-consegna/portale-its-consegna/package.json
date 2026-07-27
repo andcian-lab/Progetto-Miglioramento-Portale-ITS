@@ -1,0 +1,15 @@
+{
+  "name": "portale-its",
+  "version": "1.1.0",
+  "description": "Portale statico dell'offerta formativa ITS ICT Piemonte",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node --test",
+    "build": "node src/build.mjs",
+    "check": "npm test && npm run build"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
